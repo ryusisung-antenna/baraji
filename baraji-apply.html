@@ -742,7 +742,7 @@ let REMOTE_DATA = { meals:{}, menus:[], activities:[], schedules:[], siteconfig:
 let isAdmin = false;
 let ADMIN_PW = "";
 let SCHEDULE_COUNTS = {}; // 정원이 걸린 일정별 "지금까지 신청한 인원수" — 서버(getScheduleCounts)에서 받아온다
-const SESSION_DATA_CACHE_KEY = "baraji_apply_oct_data_v2";
+const SESSION_DATA_CACHE_KEY = "baraji_apply_year_data_v3";
 const SESSION_DATA_CACHE_TTL = 4 * 60 * 1000;
 let DATA_LOAD_STATE = "loading";
 let DATA_LOAD_PROMISE = null;
@@ -1032,15 +1032,39 @@ function enableInlineTextEdit(){
 
 /* ---------- 날짜 유틸 ---------- */
 const WD = ["일","월","화","수","목","금","토"];
-function wd(month, day){ if(!month||!day) return ""; return WD[new Date(new Date().getFullYear(), month-1, day).getDay()]; }
+// 연도 포함 일정 및 생성 시각이 있는 기존 일정의 호환 처리
+const LEGACY_SCHEDULE_YEAR = 2026;
+function validScheduleYear_(v){
+  const y=Number(v);return Number.isInteger(y)&&y>=2000&&y<=2100?y:null;
+}
+function upcomingYearForMonth_(month,base=new Date()){
+  return base.getFullYear()+(Number(month)<base.getMonth()+1?1:0);
+}
+function scheduleYear_(s,now=new Date()){
+  const explicit=validScheduleYear_(s&&s.year);
+  if(explicit)return explicit;
+  const match=String(s&&s.id||"").match(/^[mp]-(\d{13})$/);
+  if(match){
+    const created=new Date(Number(match[1]));
+    if(!isNaN(created.getTime())&&validScheduleYear_(created.getFullYear()))return upcomingYearForMonth_(s.month,created);
+  }
+  // 연도/생성시각이 없는 기존 일정은 이 패치의 기준 연도로 고정하여 매년 부활하지 않게 한다.
+  return LEGACY_SCHEDULE_YEAR;
+}
+function validScheduleDate_(year,month,day){
+  const y=validScheduleYear_(year),m=Number(month),d=Number(day);
+  if(!y||!Number.isInteger(m)||m<1||m>12||!Number.isInteger(d)||d<1||d>31)return false;
+  const v=new Date(y,m-1,d);return v.getFullYear()===y&&v.getMonth()===m-1&&v.getDate()===d;
+}
+function wd(month, day,year=new Date().getFullYear()){ if(!month||!day) return ""; return WD[new Date(year,month-1,day).getDay()]; }
 function isPastMain(s){
   if(!s.month || !s.endDay) return false;
-  const end = new Date(new Date().getFullYear(), s.month-1, s.endDay, 23,59,59);
+  const end = new Date(scheduleYear_(s), s.month-1, s.endDay, 23,59,59);
   return end.getTime() < Date.now();
 }
 function isPastPart(s){
   if(!s.month || !s.day) return false;
-  const end = new Date(new Date().getFullYear(), s.month-1, s.day, 23,59,59);
+  const end = new Date(scheduleYear_(s), s.month-1, s.day, 23,59,59);
   return end.getTime() < Date.now();
 }
 function isPast(s){ return s.type==="part" ? isPastPart(s) : isPastMain(s); }
@@ -1049,8 +1073,10 @@ function isPast(s){ return s.type==="part" ? isPastPart(s) : isPastMain(s); }
 function renderLanding(){
   const mains = REMOTE_DATA.schedules.filter(s => s.type==="main");
   const list = mains.filter(s => s.status !== "cancelled" && !isPastMain(s) && (s.status||"recruiting")==="recruiting");
-  const curMonth = list.length ? Math.min(...list.map(s=>s.month)) : new Date().getMonth()+1;
-  document.getElementById("landingMonthLabel").textContent = DATA_LOAD_STATE==="loading" ? "모집 중인 바라지 봉사일정" : `${curMonth}월에 예정된 바라지 봉사일정`;
+  const first = list.slice().sort((a,b)=>scheduleStartKey(a)-scheduleStartKey(b))[0];
+  const curMonth = first ? first.month : new Date().getMonth()+1;
+  const curYear = first ? scheduleYear_(first) : new Date().getFullYear();
+  document.getElementById("landingMonthLabel").textContent = DATA_LOAD_STATE==="loading" ? "모집 중인 바라지 봉사일정" : `${curYear}년 ${curMonth}월에 예정된 바라지 봉사일정`;
 
   const el = document.getElementById("landingSchedList");
   if(DATA_LOAD_STATE==="loading"&&!REMOTE_DATA.schedules.length){
@@ -1068,7 +1094,7 @@ function renderLanding(){
       return `
       <div class="cal-card">
         <div class="cc-name">${s.name||"바라지"} <span class="dur">${s.nights||""}</span></div>
-        <div class="cc-date">${s.month}월 ${s.startDay}일(${wd(s.month,s.startDay)})–${s.endDay}일(${wd(s.month,s.endDay)})</div>
+        <div class="cc-date">${scheduleYear_(s)}년 ${s.month}월 ${s.startDay}일(${wd(s.month,s.startDay,scheduleYear_(s))})–${s.endDay}일(${wd(s.month,s.endDay,scheduleYear_(s))})</div>
         <div class="cc-place">${s.place||""}</div>
         ${admBtns}
       </div>
@@ -1120,6 +1146,7 @@ function mainInlineFormHtml(s, targetId, formType){
         <div class="if-field"><label>프로그램명</label><input type="text" id="if_name" value="${s.name||""}" placeholder="예) 서울여행 바라지"></div>
       </div>`:""}
       <div class="if-row">
+        <div class="if-field"><label>연도(비우면 자동)</label><input type="number" id="if_year" min="2000" max="2100" value="${s.id?scheduleYear_(s):""}" placeholder="예) 2027"></div>
         <div class="if-field"><label>월</label><input type="text" id="if_month" value="${s.month||""}" placeholder="8"></div>
         <div class="if-field"><label>시작일</label><input type="text" id="if_sday" value="${s.startDay||""}" placeholder="13"></div>
         <div class="if-field"><label>시작시간</label><input type="text" id="if_stime" value="${s.startTime||""}" placeholder="13:30"></div>
@@ -1179,6 +1206,8 @@ function saveMainInline(existingId, targetId, formType){
   const isLanding = formType === "main";
   const name = isLanding ? document.getElementById("if_name").value.trim() : "";
   const month = parseInt(document.getElementById("if_month").value,10);
+  const yearText = document.getElementById("if_year").value.trim();
+  const year = yearText ? validScheduleYear_(yearText) : upcomingYearForMonth_(month);
   const startDay = parseInt(document.getElementById("if_sday").value,10);
   const startTime = document.getElementById("if_stime").value.trim();
   const endDay = parseInt(document.getElementById("if_eday").value,10);
@@ -1189,12 +1218,13 @@ function saveMainInline(existingId, targetId, formType){
   const capRaw = isLanding ? "" : document.getElementById("if_cap").value.trim();
   const cap = capRaw ? parseInt(capRaw,10) : null; // 비우면 무제한(null)
   if((isLanding && !name) || !month || !startDay || !endDay){ showToast(isLanding?"프로그램명/월/시작일/종료일을 입력해주세요":"월/시작일/종료일을 입력해주세요"); return; }
+  if(!validScheduleDate_(year,month,startDay)||!validScheduleDate_(year,month,endDay)||endDay<startDay){showToast("연도와 시작일·종료일을 확인해주세요");return;}
   if(existingId){
     const s = REMOTE_DATA.schedules.find(x=>x.id===existingId);
-    if(isLanding) Object.assign(s, {name, month, startDay, startTime, endDay, endTime, nights, place, status});
-    else Object.assign(s, {month, startDay, startTime, endDay, endTime, nights, cap});
+    if(isLanding) Object.assign(s, {name, year, month, startDay, startTime, endDay, endTime, nights, place, status});
+    else Object.assign(s, {year, month, startDay, startTime, endDay, endTime, nights, cap});
   }else{
-    REMOTE_DATA.schedules.push({ id:"m-"+Date.now(), type:formType||"main", name, month, startDay, startTime, endDay, endTime, nights, place, status, cap });
+    REMOTE_DATA.schedules.push({ id:"m-"+Date.now(), type:formType||"main", name, year, month, startDay, startTime, endDay, endTime, nights, place, status, cap });
   }
   hideInlineForm(targetId);
   renderAll();
@@ -1218,6 +1248,7 @@ function partInlineFormHtml(s, targetId){
   return `
     <div class="inline-form" id="${targetId}">
       <div class="if-row">
+        <div class="if-field"><label>연도(비우면 자동)</label><input type="number" id="pf_year" min="2000" max="2100" value="${s.id?scheduleYear_(s):""}" placeholder="예) 2027"></div>
         <div class="if-field"><label>월</label><input type="text" id="pf_month" value="${s.month||""}" placeholder="8"></div>
         <div class="if-field"><label>일</label><input type="text" id="pf_day" value="${s.day||""}" placeholder="13"></div>
       </div>
@@ -1250,6 +1281,8 @@ function showPartInlineForm(id){
 }
 function savePartInline(existingId, targetId){
   const month = parseInt(document.getElementById("pf_month").value,10);
+  const yearText = document.getElementById("pf_year").value.trim();
+  const year = yearText ? validScheduleYear_(yearText) : upcomingYearForMonth_(month);
   const day = parseInt(document.getElementById("pf_day").value,10);
   const startTime = document.getElementById("pf_stime").value.trim();
   const endTime = document.getElementById("pf_etime").value.trim();
@@ -1259,11 +1292,12 @@ function savePartInline(existingId, targetId){
   const capRaw = document.getElementById("pf_cap").value.trim();
   const cap = capRaw ? parseInt(capRaw,10) : null; // 비우면 무제한(null)
   if(!month || !day || !activity){ showToast("월/일/활동명을 입력해주세요"); return; }
+  if(!validScheduleDate_(year,month,day)){showToast("연도와 날짜를 확인해주세요");return;}
   if(existingId){
     const s = REMOTE_DATA.schedules.find(x=>x.id===existingId);
-    Object.assign(s, {month, day, startTime, endTime, activity, place, status, cap});
+    Object.assign(s, {year, month, day, startTime, endTime, activity, place, status, cap});
   }else{
-    REMOTE_DATA.schedules.push({ id:"p-"+Date.now(), type:"part", month, day, startTime, endTime, activity, place, status, cap });
+    REMOTE_DATA.schedules.push({ id:"p-"+Date.now(), type:"part", year, month, day, startTime, endTime, activity, place, status, cap });
   }
   hideInlineForm(targetId);
   renderAll();
@@ -1437,10 +1471,10 @@ function wireMealNote_(){
 /* ---------- 신청서: 8-1/8-2 옵션 리스트 (이미지1 형식) ---------- */
 let selectedMains = [], selectedParts = [], selectedIsPending = false, pendingScheduleTitle = "";
 function mainApplyTitle(s){
-  return `${s.month}/${s.startDay}(${wd(s.month,s.startDay)}) ${s.startTime} ~ ${s.month}/${s.endDay}(${wd(s.month,s.endDay)}) ${s.endTime} (${s.nights})`;
+  return `${s.month}/${s.startDay}(${wd(s.month,s.startDay,scheduleYear_(s))}) ${s.startTime} ~ ${s.month}/${s.endDay}(${wd(s.month,s.endDay,scheduleYear_(s))}) ${s.endTime} (${s.nights})`;
 }
 function partApplyTitle(s){
-  return `${s.month}/${s.day}(${wd(s.month,s.day)}) ${s.startTime} ~ ${s.endTime} : ${s.activity}`;
+  return `${s.month}/${s.day}(${wd(s.month,s.day,scheduleYear_(s))}) ${s.startTime} ~ ${s.endTime} : ${s.activity}`;
 }
 function isClosed(s){ return s && s.closed === true; }
 // ★ 정원(cap)이 걸린 일정: 지금까지 신청한 인원(SCHEDULE_COUNTS)이 정원 이상이면 자동으로 마감 취급
@@ -1536,7 +1570,7 @@ function hmToMinutes(v){
   return m ? Number(m[1])*60+Number(m[2]) : 0;
 }
 function scheduleRange(s){
-  const year=new Date().getFullYear();
+  const year=scheduleYear_(s);
   if(s.type==="applymain"){
     const sh=hmToMinutes(s.startTime), eh=hmToMinutes(s.endTime);
     return {start:new Date(year,Number(s.month)-1,Number(s.startDay),Math.floor(sh/60),sh%60).getTime(),end:new Date(year,Number(s.month)-1,Number(s.endDay),Math.floor(eh/60),eh%60).getTime()};
@@ -1590,7 +1624,7 @@ function renderApplySchedules(){
     return (ia<0?99:ia)-(ib<0?99:ib);
   });
   const pad=n=>String(n).padStart(2,"0");
-  const compactDate=(m,d)=>`${Number(m)}.${pad(d)}(${wd(m,d)})`;
+  const compactDate=(m,d,y)=>`${Number(m)}.${pad(d)}(${wd(m,d,y)})`;
 
   mEl.innerHTML=keys.length?keys.map(key=>{
     const items=mains.filter(s=>String(s.nights||"").replace(/\s+/g,"")===key);
@@ -1601,7 +1635,7 @@ function renderApplySchedules(){
         return `<div class="apply-schedule-card ${sel?"sel":""} ${blocked?"blocked":""}" data-id="${s.id}" aria-disabled="${blocked}" ${blocked?"":`onclick="toggleMain('${s.id}')"`}>
           <div class="schedule-check">${sel?"✓":""}</div>
           <div class="schedule-inline-wrap">
-            <div class="schedule-inline"><span class="date">${compactDate(s.month,s.startDay)}</span><span class="time">${esc_(s.startTime||"")}</span><span class="range">~</span><span class="date">${compactDate(s.month,s.endDay)}</span><span class="time">${esc_(s.endTime||"")}</span></div>
+            <div class="schedule-inline"><span class="date">${compactDate(s.month,s.startDay,scheduleYear_(s))}</span><span class="time">${esc_(s.startTime||"")}</span><span class="range">~</span><span class="date">${compactDate(s.month,s.endDay,scheduleYear_(s))}</span><span class="time">${esc_(s.endTime||"")}</span></div>
             <div class="schedule-inline-meta">${scheduleStatusHtml(s)}</div>
             ${conflict?'<small class="conflict-note">선택한 다른 일정과 시간이 겹칩니다.</small>':""}
           </div>
@@ -1627,7 +1661,7 @@ function renderApplySchedules(){
         const badge=isFull(s)?'<span class="part-date-badge full">마감</span>':(hasCap(s)?`<span class="part-date-badge">잔여 ${Math.max(0,Number(s.cap)-capCount(s))}자리</span>`:"");
         return `<div class="part-date-row ${sel?"sel":""} ${blocked?"blocked":""}" data-id="${s.id}" aria-disabled="${blocked}" ${blocked?"":`onclick="togglePart('${s.id}')"`}>
           <div class="schedule-check">${sel?"✓":""}</div>
-          <div class="part-date-main"><b>${s.month}월 ${s.day}일 (${wd(s.month,s.day)})</b>${conflict?'<small class="conflict-note">선택한 일정과 겹쳐 선택할 수 없습니다.</small>':""}</div>
+          <div class="part-date-main"><b>${s.month}월 ${s.day}일 (${wd(s.month,s.day,scheduleYear_(s))})</b>${conflict?'<small class="conflict-note">선택한 일정과 겹쳐 선택할 수 없습니다.</small>':""}</div>
           ${badge}
           ${applyAdminHtml(s,"part")}
         </div><div id="partInlineForm-${s.id}"></div>`;
@@ -1805,19 +1839,19 @@ async function submitApply(){
   }
 }
 function scheduleStartKey(s){
-  if(s.startDay!=null) return new Date(new Date().getFullYear(),Number(s.month||1)-1,Number(s.startDay),0,0,0).getTime();
-  return new Date(new Date().getFullYear(),Number(s.month||1)-1,Number(s.day),0,0,0).getTime();
+  if(s.startDay!=null) return new Date(scheduleYear_(s),Number(s.month||1)-1,Number(s.startDay),0,0,0).getTime();
+  return new Date(scheduleYear_(s),Number(s.month||1)-1,Number(s.day),0,0,0).getTime();
 }
 function selectedGuideItems(){
-  const cdate=(m,d)=>`${Number(m)}.${String(Number(d)).padStart(2,"0")}(${wd(m,d)})`;
+  const cdate=(m,d,y)=>`${Number(m)}.${String(Number(d)).padStart(2,"0")}(${wd(m,d,y)})`;
   const mains=selectedMains.map(id=>REMOTE_DATA.schedules.find(s=>s.id===id)).filter(Boolean).map(s=>({
     type:"main",sortKey:scheduleStartKey(s),kind:"바라지 프로그램",badge:String(s.nights||"").replace(/(\d)박(\d)일/,"$1박 $2일"),
-    compact1:cdate(s.month,s.startDay),time1:esc_(s.startTime||""),
-    compact2:cdate(s.month,s.endDay),time2:esc_(s.endTime||"")
+    compact1:cdate(s.month,s.startDay,scheduleYear_(s)),time1:esc_(s.startTime||""),
+    compact2:cdate(s.month,s.endDay,scheduleYear_(s)),time2:esc_(s.endTime||"")
   }));
   const parts=selectedParts.map(id=>REMOTE_DATA.schedules.find(s=>s.id===id)).filter(Boolean).map(s=>({
     type:"part",sortKey:scheduleStartKey(s),kind:s.activity||"공양봉사",badge:"하루 봉사",
-    compact1:cdate(s.month,s.day),time1:`${esc_(s.startTime||"")} – ${esc_(s.endTime||"")}`
+    compact1:cdate(s.month,s.day,scheduleYear_(s)),time1:`${esc_(s.startTime||"")} – ${esc_(s.endTime||"")}`
   }));
   return [...mains,...parts].sort((a,b)=>a.sortKey-b.sortKey);
 }
@@ -2114,9 +2148,9 @@ function rcSetDayFilter(d){ rcDayFilter=(rcDayFilter===d)?"":d; renderRecruitLis
 
 function rcClean_(n){ return String(n||"").trim()||"(이름없음)"; }
 function rcPushUniq_(arr,n){ if(!arr.includes(n))arr.push(n); }
-function rcWeekday_(m,d){ return ["일","월","화","수","목","금","토"][new Date(new Date().getFullYear(),m-1,d).getDay()]; }
-function rcIsPast_(m,d){
-  const x=new Date(new Date().getFullYear(),m-1,d,23,59,59);
+function rcWeekday_(m,d,y){ return wd(m,d,y); }
+function rcIsPast_(m,d,y=new Date().getFullYear()){
+  const x=new Date(y,m-1,d,23,59,59);
   const t=new Date();t.setHours(0,0,0,0);
   return x<t;
 }
@@ -2133,6 +2167,10 @@ function rcSplitEntries_(text){
   if(!text)return [];
   return String(text).split(/[\n,]/).map(s=>s.trim()).filter(s=>s&&/\d{1,2}\s*\/\s*\d{1,2}\s*\(/.test(s));
 }
+function rcApplicationYear_(app,month){
+  const ts=rcParseDate_(app&&app.submittedAt);
+  return ts?upcomingYearForMonth_(month,new Date(ts)):LEGACY_SCHEDULE_YEAR;
+}
 function rcMainDates_(app){
   return rcSplitEntries_(app.scheduleText).map(seg=>{
     const m=seg.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\(/); if(!m)return null;
@@ -2140,7 +2178,7 @@ function rcMainDates_(app){
     const nm=seg.match(/(\d+)\s*박/);
     const nights=nm?parseInt(nm[1],10):1;
     const dutyDays=[]; for(let i=0;i<Math.max(nights,1);i++)dutyDays.push(day+i);
-    return {month,day,dutyDays};
+    return {year:rcApplicationYear_(app,month),month,day,dutyDays};
   }).filter(Boolean);
 }
 function rcPartDates_(app){
@@ -2155,11 +2193,13 @@ function rcPartDates_(app){
       const tail=(c>=0?seg.slice(c+1):seg.slice(seg.indexOf(")")+1)).trim();
       if(tail&&!/^\d+$/.test(tail))activity=tail;
     }
-    return {month,day,activity};
+    return {year:rcApplicationYear_(app,month),month,day,activity};
   }).filter(Boolean);
 }
 function rcOvKey_(name,slot){ return `${name}@${slot}`; }
-function rcApplyOv_(autoNames,slotKey){
+function rcApplyOv_(autoNames,slotKey,year=LEGACY_SCHEDULE_YEAR){
+  // 연도 없는 기존 관리자 조정값은 이전 연도에만 적용한다.
+  if(year!==LEGACY_SCHEDULE_YEAR)slotKey=`${year}/${slotKey}`;
   let out=autoNames.filter(n=>!RC_OV.removed[rcOvKey_(n,slotKey)]);
   Object.keys(RC_OV.added||{}).forEach(k=>{
     if(!RC_OV.added[k])return;
@@ -2175,8 +2215,9 @@ function rcBuildSummary_(){
   const parts=scheds.filter(s=>s.type==="part"&&s.status!=="cancelled");
 
   return mainEvents.map(ev=>{
-    const evApplyMains=applyMains.filter(a=>a.month===ev.month&&a.startDay>=ev.startDay&&a.startDay<=ev.endDay);
-    const evParts=parts.filter(p=>p.month===ev.month&&p.day>=ev.startDay&&p.day<=ev.endDay);
+    const evYear=scheduleYear_(ev);
+    const evApplyMains=applyMains.filter(a=>scheduleYear_(a)===evYear&&a.month===ev.month&&a.startDay>=ev.startDay&&a.startDay<=ev.endDay);
+    const evParts=parts.filter(p=>scheduleYear_(p)===evYear&&p.month===ev.month&&p.day>=ev.startDay&&p.day<=ev.endDay);
 
     const partRaw=new Map();
     evParts.forEach(p=>{
@@ -2185,6 +2226,7 @@ function rcBuildSummary_(){
     });
     RC_APPS.forEach(app=>{
       rcPartDates_(app).forEach(x=>{
+        if(x.year!==evYear)return;
         const key=`${x.month}/${x.day}/${x.activity||"파트봉사"}`;
         if(partRaw.has(key))rcPushUniq_(partRaw.get(key).names,rcClean_(app.name));
       });
@@ -2193,7 +2235,7 @@ function rcBuildSummary_(){
     const barijiRaw=new Map();
     RC_APPS.forEach(app=>{
       rcMainDates_(app).forEach(x=>{
-        if(x.month!==ev.month||x.day<ev.startDay||x.day>ev.endDay)return;
+        if(x.year!==evYear||x.month!==ev.month||x.day<ev.startDay||x.day>ev.endDay)return;
         x.dutyDays.forEach(day=>{
           const dk=`${x.month}/${day}`;
           if(!barijiRaw.has(dk))barijiRaw.set(dk,{month:x.month,day,names:[]});
@@ -2234,23 +2276,23 @@ function rcBuildSummary_(){
       return ids;
     }
 
-    const slots=[...slotMap.values()].filter(s=>!rcIsPast_(s.month,s.day)).map(s=>({
-      month:s.month,day:s.day,activity:s.activity,hasPart:s.hasPart,
-      파트:rcApplyOv_(s.파트raw||[],s.key),
-      바라지:s.바라지raw!==null?rcApplyOv_(s.바라지raw,s.바라지Key):null,
+    const slots=[...slotMap.values()].filter(s=>!rcIsPast_(s.month,s.day,evYear)).map(s=>({
+      year:evYear,month:s.month,day:s.day,activity:s.activity,hasPart:s.hasPart,
+      파트:rcApplyOv_(s.파트raw||[],s.key,evYear),
+      바라지:s.바라지raw!==null?rcApplyOv_(s.바라지raw,s.바라지Key,evYear):null,
       scheduleIds:scheduleIdsForSlot_(s.month,s.day,s.activity)
     })).sort((x,y)=>(x.month*100+x.day)-(y.month*100+y.day));
 
-    const foldEntries=[...barijiRaw.entries()].filter(([dk,v])=>!rcIsPast_(v.month,v.day))
+    const foldEntries=[...barijiRaw.entries()].filter(([dk,v])=>!rcIsPast_(v.month,v.day,evYear))
       .sort((a,b)=>{const[am,ad]=a[0].split("/").map(Number),[bm,bd]=b[0].split("/").map(Number);return(am*100+ad)-(bm*100+bd);});
     const foldByKey={};
     const fold=foldEntries.map(([dk,v])=>{
-      const item={label:`${v.month}/${v.day}~${v.month}/${v.day+1} 바라지`,names:rcApplyOv_(v.names,`bariji/${dk}`),total:false};
+      const item={label:`${v.month}/${v.day}~${v.month}/${v.day+1} 바라지`,names:rcApplyOv_(v.names,`bariji/${dk}`,evYear),total:false};
       foldByKey[`bariji/${dk}`]=item;
       return item;
     });
     evApplyMains.forEach(a=>{
-      if(a.nights!=="2박3일"||rcIsPast_(a.month,a.startDay))return;
+      if(a.nights!=="2박3일"||rcIsPast_(a.month,a.startDay,evYear))return;
       const nightKeys=[];for(let d=a.startDay;d<a.endDay;d++)nightKeys.push(`bariji/${a.month}/${d}`);
       const lists=nightKeys.map(k=>(foldByKey[k]?foldByKey[k].names:[]));
       const names=lists.length?lists.reduce((x,y)=>x.filter(n=>y.includes(n))):[];
@@ -2332,7 +2374,7 @@ function renderRecruitSummaryView(){
   if(!groups.length){ el.innerHTML=""; return; }
   el.innerHTML=groups.map(g=>{
     const minis=g.slots.map(s=>{
-      const label=`${s.month}/${s.day}(${rcWeekday_(s.month,s.day)})${s.activity?` · ${rcEsc_(s.activity)}`:""}`;
+      const label=`${s.month}/${s.day}(${rcWeekday_(s.month,s.day,s.year)})${s.activity?` · ${rcEsc_(s.activity)}`:""}`;
       const lines=[];
       if(s.바라지!==null)lines.push(`<div class="rc-row"><b>바라지</b><span>${s.바라지.length?rcEsc_(s.바라지.join(", ")):'<i>아직 없음</i>'}</span></div>`);
       if(s.hasPart)lines.push(`<div class="rc-row"><b>파트</b><span>${s.파트.length?rcEsc_(s.파트.join(", ")):'<i>아직 없음</i>'}</span></div>`);
@@ -2357,7 +2399,7 @@ function renderRecruitList(){
   const upcoming=RC_APPS.filter(a=>{
     const all=rcMainDates_(a).concat(rcPartDates_(a));
     if(!all.length)return true;
-    return all.some(x=>!rcIsPast_(x.month,x.day));
+    return all.some(x=>!rcIsPast_(x.month,x.day,x.year));
   });
   rcRenderDayFilter(upcoming);
   let list=upcoming.filter(a=>!q||[a.name,a.phone,a.bu,a.ji].some(v=>(v||"").toLowerCase().includes(q)));
@@ -2385,3 +2427,4 @@ loadRemoteData();
 </script>
 </body>
 </html>
+
