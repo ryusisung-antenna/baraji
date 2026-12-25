@@ -523,9 +523,10 @@ body.admin-on .adm-toolbar{display:flex}
       <div class="kicker">RECRUIT</div>
       <h1 class="title" id="secretTitle" onclick="handleSecretTap()">밥은 <span class="warm">먹었니?</span></h1>
       <p class="lead">군청년 바라지, 무엇부터 보시겠어요?</p>
+      <div class="cal-card" data-jan-cancel-notice role="status" style="border:1px solid #c38c70;background:#fff7ed;margin:12px 0;padding:16px;border-radius:12px"><b>1월 행복학교 취소 안내</b><p style="margin:8px 0 0;line-height:1.6">2027년 1월 13일(수)~15일(금) 예정이었던 행복학교 바라지는 취소되었습니다. 해당 일정의 신규 신청은 받지 않습니다. 향후 확정된 일정은 다시 안내드리겠습니다.</p></div>
       <div class="s-card primary" onclick="chooseApply()">
         <div class="s-ic"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M9.5 18a2.5 2.5 0 005 0"/></svg></div>
-        <div class="s-txt"><b>신청안내</b><span>지금 모집 중인 일정을 확인하고 신청합니다</span></div>
+        <div class="s-txt"><b>신청안내</b><span>봉사 일정과 모집 안내를 확인합니다</span></div>
       </div>
       <div class="s-card" onclick="chooseVideo()">
         <div class="s-ic"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M17 10l4-2.5v9L17 14"/></svg></div>
@@ -551,7 +552,8 @@ body.admin-on .adm-toolbar{display:flex}
     <div class="page-scroll">
       <div class="kicker">RECRUIT</div>
       <h1 class="title" id="secretTitle" onclick="handleSecretTap()">밥은 <span class="warm">먹었니?</span></h1>
-      <p class="lead" id="landingSub">군청년 바라지를 모집합니다.<br>지금 신청받고 있는 일정을 확인해보세요.</p>
+      <p class="lead" id="landingSub">군청년 바라지 봉사 일정 안내입니다.</p>
+      <div class="cal-card" data-jan-cancel-notice role="status" style="border:1px solid #c38c70;background:#fff7ed;margin:12px 0;padding:16px;border-radius:12px"><b>1월 행복학교 취소 안내</b><p style="margin:8px 0 0;line-height:1.6">2027년 1월 13일(수)~15일(금) 예정이었던 행복학교 바라지는 취소되었습니다. 해당 일정의 신규 신청은 받지 않습니다. 향후 확정된 일정은 다시 안내드리겠습니다.</p></div>
       <div class="landing-cal-head"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/></svg></span><span id="landingMonthLabel">8월에 예정된 바라지 봉사일정</span></div>
       <div id="landingSchedList"><div class="schedule-skeleton-list" aria-hidden="true"><div class="schedule-skeleton-card"><span></span><div><i></i><i></i></div></div><div class="schedule-skeleton-card"><span></span><div><i></i><i></i></div></div></div></div>
       <div id="landingIntro"></div>
@@ -559,7 +561,7 @@ body.admin-on .adm-toolbar{display:flex}
       <button class="admin-add-btn hidden" id="addLandingBtn" onclick="showLandingInlineForm()">+ 새 일정 추가</button>
     </div>
     <div class="page-footer">
-      <button class="btn-next" onclick="goPage('apply')">바라지 신청하기</button>
+      <button class="btn-next" data-open-apply disabled onclick="goPage('apply')">현재 모집 일정 없음</button>
       <button class="btn-outline" onclick="goPage('act1')">바라지 활동들 살펴보기</button>
       <div class="admin-only hidden" id="recruitStatusWrap">
         <hr class="footer-divider">
@@ -591,7 +593,7 @@ body.admin-on .adm-toolbar{display:flex}
       <div class="meal-tabs" id="mealTabs"></div>
       <div id="mealBlocks"><div class="loading-note">메뉴 불러오는 중...</div></div>
     </div>
-    <div class="page-footer"><button class="btn-next" onclick="goPage('apply')">바라지 신청하기</button></div>
+    <div class="page-footer"><button class="btn-next" data-open-apply disabled onclick="goPage('apply')">현재 모집 일정 없음</button></div>
   </div>
 
   <!-- 신청서 -->
@@ -620,7 +622,8 @@ body.admin-on .adm-toolbar{display:flex}
       <h1 class="title" id="applyTitle">군청년 바라지 <span class="warm">전국모집</span></h1>
       <p class="lead" id="applyLead" style="margin-bottom:14px">아들같고 동생같은 군용사들이 마음을 편안히 쉬고 더 행복한 군생활을 해나갈 수 있는 의미있는 시간에 함께 해 주세요.</p>
 
-      <div id="formArea">
+      <div class="cal-card" data-jan-cancel-notice role="status" style="border:1px solid #c38c70;background:#fff7ed;margin:12px 0;padding:16px;border-radius:12px"><b>1월 행복학교 취소 안내</b><p style="margin:8px 0 0;line-height:1.6">2027년 1월 13일(수)~15일(금) 예정이었던 행복학교 바라지는 취소되었습니다. 해당 일정의 신규 신청은 받지 않습니다. 향후 확정된 일정은 다시 안내드리겠습니다.</p></div>
+      <div id="formArea" class="hidden">
         <div class="section">
           <div class="section-title"><span class="num">1</span>소속지부<span class="req">*</span></div>
           <div class="field">
@@ -1069,14 +1072,38 @@ function isPastPart(s){
 }
 function isPast(s){ return s.type==="part" ? isPastPart(s) : isPastMain(s); }
 
+// 2027년 1월 행복학교 부대 사정 취소: 원본 일정/신청 데이터는 변경하지 않는다.
+function isJanuaryCancelledSchedule_(s){
+  if(!s||scheduleYear_(s)!==2027||Number(s.month)!==1)return false;
+  if(s.type==="main")return String(s.name||"").replace(/\s+/g,"").includes("행복학교")&&Number(s.startDay)===13&&Number(s.endDay)===15;
+  if(s.type==="part")return Number(s.day)>=13&&Number(s.day)<=15;
+  return s.type==="applymain"&&Number(s.startDay)>=13&&Number(s.endDay)<=15&&Number(s.startDay)<=Number(s.endDay);
+}
+function publicApplyAvailable_(s){
+  return s&&(s.type==="applymain"||s.type==="part")&&s.status!=="cancelled"&&!isJanuaryCancelledSchedule_(s)&&!isPast(s)&&!isFull(s);
+}
+function syncCancellationUi_(){
+  const showNotice=Date.now()<new Date(2027,1,1).getTime();
+  document.querySelectorAll("[data-jan-cancel-notice]").forEach(el=>el.classList.toggle("hidden",!showNotice));
+  const available=REMOTE_DATA.schedules.some(publicApplyAvailable_);
+  document.querySelectorAll("[data-open-apply]").forEach(el=>{
+    el.disabled=!available&&!isAdmin;
+    el.textContent=(available||isAdmin)?"바라지 신청하기":DATA_LOAD_STATE==="loading"?"일정 확인 중…":"현재 모집 일정 없음";
+  });
+  const form=document.getElementById("formArea"),done=document.getElementById("doneScreen");
+  if(form&&(!done||!done.classList.contains("show")))form.classList.toggle("hidden",!available&&!isAdmin);
+  const lead=document.getElementById("landingSub");
+  if(lead&&!available&&!isAdmin)lead.textContent="군청년 바라지 봉사 일정 안내입니다.";
+}
+
 /* ---------- 랜딩: 이미지2 형식 카드 ---------- */
 function renderLanding(){
   const mains = REMOTE_DATA.schedules.filter(s => s.type==="main");
-  const list = mains.filter(s => s.status !== "cancelled" && !isPastMain(s) && (s.status||"recruiting")==="recruiting");
+  const list = mains.filter(s => (isAdmin||!isJanuaryCancelledSchedule_(s)) && s.status !== "cancelled" && !isPastMain(s) && (s.status||"recruiting")==="recruiting");
   const first = list.slice().sort((a,b)=>scheduleStartKey(a)-scheduleStartKey(b))[0];
   const curMonth = first ? first.month : new Date().getMonth()+1;
   const curYear = first ? scheduleYear_(first) : new Date().getFullYear();
-  document.getElementById("landingMonthLabel").textContent = DATA_LOAD_STATE==="loading" ? "모집 중인 바라지 봉사일정" : `${curYear}년 ${curMonth}월에 예정된 바라지 봉사일정`;
+  document.getElementById("landingMonthLabel").textContent = DATA_LOAD_STATE==="loading"||!first ? "모집 중인 바라지 봉사일정" : `${curYear}년 ${curMonth}월에 예정된 바라지 봉사일정`;
 
   const el = document.getElementById("landingSchedList");
   if(DATA_LOAD_STATE==="loading"&&!REMOTE_DATA.schedules.length){
@@ -1093,7 +1120,7 @@ function renderLanding(){
         </div>` : "";
       return `
       <div class="cal-card">
-        <div class="cc-name">${s.name||"바라지"} <span class="dur">${s.nights||""}</span></div>
+        <div class="cc-name">${s.name||"바라지"} <span class="dur">${s.nights||""}${isJanuaryCancelledSchedule_(s)?" · 취소":""}</span></div>
         <div class="cc-date">${scheduleYear_(s)}년 ${s.month}월 ${s.startDay}일(${wd(s.month,s.startDay,scheduleYear_(s))})–${s.endDay}일(${wd(s.month,s.endDay,scheduleYear_(s))})</div>
         <div class="cc-place">${s.place||""}</div>
         ${admBtns}
@@ -1103,6 +1130,7 @@ function renderLanding(){
   }
   if(!isAdmin) closeAllInlineForms_();
   renderLandingIntro();
+  if(!first&&!isAdmin&&Date.now()<new Date(2027,1,1).getTime())document.getElementById("landingIntro").innerHTML="";
 }
 const PROGRAM_INTRO_DEFAULTS = {
   seohaeng: "정토사회문화회관에서 하룻밤 머물며 군장병들의 식사를 함께 준비하는 1박2일 프로그램입니다.",
@@ -1422,7 +1450,7 @@ function mealSlotHtml_(key, meals){
 let selectedMealProgram = null;
 function activePrograms_(){
   // 랜딩(밥은 먹었니)에 지금 모집중인 main 일정들의 '숙박' 값을 기준으로 어느 프로그램이 활성 상태인지 판단
-  const mains = REMOTE_DATA.schedules.filter(s => s.type==="main" && s.status!=="cancelled" && !isPastMain(s) && (s.status||"recruiting")==="recruiting");
+  const mains = REMOTE_DATA.schedules.filter(s => s.type==="main" && !isJanuaryCancelledSchedule_(s) && s.status!=="cancelled" && !isPastMain(s) && (s.status||"recruiting")==="recruiting");
   const activeNights = new Set(mains.map(s=>s.nights));
   const active = PROGRAMS.filter(p => activeNights.has(p.nights));
   return active.length ? active : PROGRAMS; // 매칭되는 게 하나도 없으면 안전하게 전체 다 보여줌
@@ -1481,7 +1509,7 @@ function isClosed(s){ return s && s.closed === true; }
 function hasCap(s){ return !!(s && s.cap && Number(s.cap) > 0); }
 function capCount(s){ return (s && SCHEDULE_COUNTS[s.id]) || 0; }
 function isCapFull(s){ return hasCap(s) && capCount(s) >= Number(s.cap); }
-function isFull(s){ return isClosed(s) || isCapFull(s); } // 선택을 막아야 하는지 여부(수동 마감 + 정원 마감 모두 포함)
+function isFull(s){ return isJanuaryCancelledSchedule_(s) || isClosed(s) || isCapFull(s); } // 선택을 막아야 하는지 여부(수동 마감 + 정원 마감 모두 포함)
 function closedBadge(s){ return isFull(s) ? `<span class="cap-badge cap-full">마감</span>` : ""; }
 // 정원이 걸려있고 아직 마감 전이면 "잔여 n자리"를 보여준다
 function capRemainBadge(s){
@@ -1603,6 +1631,10 @@ function applyAdminHtml(s,kind){
 }
 function renderApplySchedules(){
   const mEl=document.getElementById("scheduleMain"), pEl=document.getElementById("schedulePart");
+  syncCancellationUi_();
+  const cancelledIds=new Set(REMOTE_DATA.schedules.filter(isJanuaryCancelledSchedule_).map(s=>s.id));
+  selectedMains=selectedMains.filter(id=>!cancelledIds.has(id));
+  selectedParts=selectedParts.filter(id=>!cancelledIds.has(id));
   if(!mEl||!pEl) return;
   if(DATA_LOAD_STATE==="loading"&&!REMOTE_DATA.schedules.length){
     mEl.innerHTML=scheduleSkeletonHtml_(3);
@@ -1615,8 +1647,8 @@ function renderApplySchedules(){
     pEl.innerHTML=msg;
     return;
   }
-  const mains=REMOTE_DATA.schedules.filter(s=>s.type==="applymain"&&s.status!=="cancelled"&&!isPastMain(s));
-  const parts=REMOTE_DATA.schedules.filter(s=>s.type==="part"&&s.status!=="cancelled"&&!isPastPart(s));
+  const mains=REMOTE_DATA.schedules.filter(s=>s.type==="applymain"&&(isAdmin||!isJanuaryCancelledSchedule_(s))&&s.status!=="cancelled"&&!isPastMain(s));
+  const parts=REMOTE_DATA.schedules.filter(s=>s.type==="part"&&(isAdmin||!isJanuaryCancelledSchedule_(s))&&s.status!=="cancelled"&&!isPastPart(s));
   const order=["1박2일","2박3일"];
   const keys=[...new Set(mains.map(s=>String(s.nights||"").replace(/\s+/g,"")))];
   keys.sort((a,b)=>{
@@ -1671,7 +1703,7 @@ function renderApplySchedules(){
   pEl.innerHTML=partHtml||'<div class="empty-note">현재 선택 가능한 파트 일일봉사 일정이 없습니다.</div>';
 
   const pre=sessionStorage.getItem("baraji_selected_schedule");
-  if(pre&&mains.some(s=>s.id===pre)&&!selectedMains.includes(pre)) selectedMains.push(pre);
+  if(pre&&mains.some(s=>s.id===pre&&publicApplyAvailable_(s))&&!selectedMains.includes(pre)) selectedMains.push(pre);
   updateSectionMode();
   if(!isAdmin){
     const mf=document.getElementById("mainInlineForm"), pf=document.getElementById("partInlineForm");
@@ -1752,6 +1784,12 @@ function copyText(text){
 }
 async function submitApply(){
   if(document.getElementById("submitBtn").disabled)return;
+  const currentSelection=[...selectedMains,...selectedParts];
+  if(currentSelection.some(id=>!publicApplyAvailable_(REMOTE_DATA.schedules.find(s=>s.id===id)))){
+    showToast("취소 또는 마감된 일정은 신청할 수 없습니다. 일정을 다시 선택해주세요.");
+    renderApplySchedules();
+    return;
+  }
   const basic={
     bu:getRadioVal("bu"),
     ji:document.getElementById("ji").value.trim(),
@@ -2047,6 +2085,7 @@ async function saveGuideImage(){
 
 /* ---------- 페이지 전환 / 영상 ---------- */
 function goPage(name, skipHistory){
+  if(name==="apply"&&!isAdmin&&!REMOTE_DATA.schedules.some(publicApplyAvailable_))name="landing";
   document.querySelectorAll(".page").forEach(s=>s.classList.remove("active"));
   document.getElementById("page-"+name).classList.add("active");
   window.scrollTo(0,0);
